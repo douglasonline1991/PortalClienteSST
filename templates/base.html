@@ -1,0 +1,86 @@
+<!doctype html>
+{% from "_icons.html" import icon, sprite, logo %}
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>{% block title %}Portal de Documentação{% endblock %}</title>
+  {% if favicon_url %}<link rel="icon" href="{{ favicon_url }}">{% endif %}
+  {# aplica o tema salvo antes da pintura (evita piscar claro/escuro) #}
+  <script>try{var t=localStorage.getItem('tema');if(t==='light'||t==='dark')document.documentElement.setAttribute('data-theme',t)}catch(e){}</script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head>
+<body>
+  <a class="pular" href="#conteudo">Ir para o conteúdo</a>
+  <div id="progresso" aria-hidden="true"></div>
+  {{ sprite() }}
+
+  <header class="topo">
+    <div class="topo-in">
+      <a class="marca" href="{{ url_for('index') }}" data-nav>
+        {% if logo_url %}
+        {{ logo(logo_url, logo_dark_url, empresa) }}
+        <span class="marca-txt marca-sep">Portal de Documentação</span>
+        {% else %}
+        <span class="marca-ico">{{ icon('brand') }}</span>
+        <span class="marca-txt">Portal de Documentação</span>
+        {% endif %}
+      </a>
+
+      {% if current_user.is_authenticated %}
+      <nav class="menu" aria-label="Principal">
+        <a href="{{ url_for('index') }}" data-nav data-menu="docs"{% if ativo == 'docs' %} aria-current="page"{% endif %}>{{ icon('docs') }}<span>Documentos</span></a>
+        <a href="{{ url_for('uploads_index') }}" data-nav data-menu="uploads"{% if ativo == 'uploads' %} aria-current="page"{% endif %}>{{ icon('upload') }}<span>Envios</span></a>
+        {% if current_user.is_admin %}
+        <a href="{{ url_for('admin_logs') }}" data-nav data-menu="logs"{% if ativo == 'logs' %} aria-current="page"{% endif %}>{{ icon('list') }}<span>Logs</span></a>
+        {% endif %}
+      </nav>
+
+      <div class="usuario">
+        <button type="button" id="btn-usuario" class="usuario-btn" aria-expanded="false" aria-controls="menu-usuario" aria-haspopup="true">
+          <span class="avatar" aria-hidden="true">{{ current_user.username[:2]|upper }}</span>
+          <span class="usuario-nome">{{ current_user.username }}</span>
+        </button>
+        <div id="menu-usuario" class="popover" hidden>
+          <div class="pop-cab">
+            <strong>{{ current_user.username }}</strong>
+            <span>{{ 'Administrador' if current_user.is_admin else 'Leitor' }}</span>
+          </div>
+          <div class="pop-sec" role="group" aria-label="Aparência">
+            <span class="pop-rot">Aparência</span>
+            <div class="seg">
+              <button type="button" data-tema="auto" aria-pressed="true">{{ icon('auto') }}Auto</button>
+              <button type="button" data-tema="light" aria-pressed="false">{{ icon('sun') }}Claro</button>
+              <button type="button" data-tema="dark" aria-pressed="false">{{ icon('moon') }}Escuro</button>
+            </div>
+          </div>
+          <a class="pop-item" href="{{ url_for('account_password') }}" data-nav>{{ icon('key') }}Alterar senha</a>
+          <form id="form-sair" method="post" action="{{ url_for('logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="pop-sair">{{ icon('logout') }}Sair</button>
+          </form>
+        </div>
+      </div>
+      {% endif %}
+    </div>
+  </header>
+
+  <main id="conteudo" tabindex="-1" data-ativo="{{ ativo|default('') }}">
+    {% if not ocultar_avisos %}
+    {% with msgs = get_flashed_messages() %}{% if msgs %}
+    <div class="avisos">
+      {% for m in msgs %}
+      <p class="aviso" role="alert">{{ icon('alert') }}<span>{{ m }}</span><button type="button" class="fechar" aria-label="Dispensar aviso">{{ icon('x') }}</button></p>
+      {% endfor %}
+    </div>
+    {% endif %}{% endwith %}
+    {% endif %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <div id="anuncio" class="sr-only" aria-live="polite" role="status"></div>
+  <div id="toasts" aria-live="polite"></div>
+</body>
+</html>

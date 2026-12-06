@@ -1,0 +1,41 @@
+--- app_original.py	2026-11-28 09:53:12.834878577 +0000
++++ app.py	2026-11-28 21:06:58.654556177 +0000
+@@ -13,6 +13,8 @@
+ from werkzeug.middleware.proxy_fix import ProxyFix
+ from werkzeug.security import check_password_hash, generate_password_hash
+ 
++import folder_tools  # tamanho de pasta, download .zip e logo
++
+ BASE = Path(__file__).parent
+ 
+ 
+@@ -191,15 +193,18 @@
+         if e.is_dir():
+             dirs.append({"name": e.name, "rel": r})
+         elif e.is_file():
+-            files.append({"name": e.name, "rel": r,
+-                          "size": human_size(e.stat().st_size),
++            nbytes = e.stat().st_size
++            files.append({"name": e.name, "rel": r, "bytes": nbytes,
++                          "size": human_size(nbytes),
+                           "viewable": e.suffix.lower() in INLINE_EXT})
+     parent = None
+     if rel:
+         parent = folder.parent.relative_to(DOCS).as_posix()
+         parent = "" if parent == "." else parent
++    folder_tools.annotate_dirs(dirs, DOCS, folder)  # tamanho/nº de arquivos (calculados em segundo plano)
++    cur = folder_tools.describe_folder(folder, DOCS)  # total da pasta aberta
+     return render_template("index.html", dirs=dirs, files=files,
+-                           current=rel, parent=parent)
++                           current=rel, parent=parent, cur=cur)
+ 
+ 
+ def human_size(n):
+@@ -284,4 +289,7 @@
+                     headers={"Content-Disposition": "attachment; filename=logs.csv"})
+ 
+ 
++# Rota de download de pasta (.zip), tamanho de pasta e logo da empresa
++folder_tools.register(app, docs=DOCS, safe_path=safe_path, log_event=log_event, limiter=limiter)
++
+ init_db()

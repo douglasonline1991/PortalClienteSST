@@ -1,0 +1,101 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% set ativo = 'logs' %}
+{% block title %}Logs · Portal de Documentação{% endblock %}
+
+{% block content %}
+{# eventos conhecidos + qualquer evento visto na página (ex.: download de pasta) #}
+{% set eventos = ['login_ok', 'login_fail', 'logout', 'view', 'download', 'download_folder', 'upload', 'upload_view', 'upload_download', 'password_change', 'password_change_fail', 'export_logs'] %}
+{% for r in rows %}{% if r.event not in eventos %}{% set _ = eventos.append(r.event) %}{% endif %}{% endfor %}
+{% if args.get('event') and args.get('event') not in eventos %}{% set _ = eventos.append(args.get('event')) %}{% endif %}
+
+<div class="logs-topo">
+  <div>
+    <h1>Registros de auditoria</h1>
+    <p class="sub"><strong>{{ total }}</strong> {{ 'resultado' if total == 1 else 'resultados' }}{% if args %} com os filtros aplicados{% endif %}</p>
+  </div>
+  <div class="logs-acoes">
+    <button type="button" id="alterna-fuso" class="btn sec" aria-pressed="false" title="Alternar entre horário UTC e o horário deste computador">
+      {{ icon('clock') }}<span id="fuso-rot">Horário: UTC</span>
+    </button>
+    <a class="btn sec" href="{{ url_for('admin_logs_csv', **args) }}" data-download="csv">{{ icon('download') }}<span>Exportar CSV</span></a>
+  </div>
+</div>
+
+<section class="painel" aria-label="Filtros e resultados" data-pagina="logs">
+  <form id="form-filtros" class="filtros" method="get" action="{{ url_for('admin_logs') }}" data-nav data-filtrado="{{ 1 if args else 0 }}">
+    <details class="filtros-det" open>
+      <summary>{{ icon('filter') }}Filtros{% if args %} <span class="conta">{{ args|length }}</span>{% endif %}</summary>
+      <div class="filtros-grid">
+        <label>Usuário
+          <input name="user" value="{{ args.get('user', '') }}" autocomplete="off" placeholder="nome exato">
+        </label>
+        <label>Evento
+          <select name="event">
+            <option value="">Todos</option>
+            {% for e in eventos %}<option value="{{ e }}"{{ ' selected' if args.get('event') == e }}>{{ e }}</option>{% endfor %}
+          </select>
+        </label>
+        <label class="larga">Arquivo contém
+          <input name="file" value="{{ args.get('file', '') }}" autocomplete="off" placeholder="parte do caminho">
+        </label>
+        <label>De
+          <input type="date" name="date_from" value="{{ args.get('date_from', '') }}">
+        </label>
+        <label>Até
+          <input type="date" name="date_to" value="{{ args.get('date_to', '') }}">
+        </label>
+        <div class="filtros-acoes">
+          <button class="btn">{{ icon('filter') }}<span>Filtrar</span></button>
+          {% if args %}<a class="btn ghost" href="{{ url_for('admin_logs') }}" data-nav>Limpar</a>{% endif %}
+        </div>
+        <div class="faixas" role="group" aria-label="Períodos rápidos (dias em UTC)">
+          <span>Período:</span>
+          <button type="button" class="chip" data-faixa="0">Hoje</button>
+          <button type="button" class="chip" data-faixa="7">7 dias</button>
+          <button type="button" class="chip" data-faixa="30">30 dias</button>
+        </div>
+      </div>
+    </details>
+  </form>
+
+  <div class="tabela-rolagem">
+    <table class="tabela">
+      <thead>
+        <tr><th id="rotulo-hora">Data/hora (UTC)</th><th>Usuário</th><th>Evento</th><th>Arquivo</th><th>IP</th></tr>
+      </thead>
+      <tbody>
+        {% for r in rows %}
+        <tr class="ev-{{ r.event }}">
+          <td data-label="Data/hora"><time data-utc="{{ r.ts }}">{{ r.ts }}</time></td>
+          <td data-label="Usuário">{{ r.username or '—' }}</td>
+          <td data-label="Evento"><span class="selo s-{{ r.event }}">{{ r.event }}</span></td>
+          <td data-label="Arquivo" class="caminho">{{ r.file_path or '' }}</td>
+          <td data-label="IP" class="mono">{{ r.ip or '' }}</td>
+        </tr>
+        {% else %}
+        <tr class="sem"><td colspan="5">Nenhum registro{% if args %} para estes filtros. <a href="{{ url_for('admin_logs') }}" data-nav>Limpar filtros</a>{% else %} ainda{% endif %}.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  {% if pages > 1 %}
+  <nav class="paginas" aria-label="Paginação">
+    {% if page > 1 %}
+    <a class="btn sec" href="{{ url_for('admin_logs', page=1, **args) }}" data-nav aria-label="Primeira página">«</a>
+    <a class="btn sec" href="{{ url_for('admin_logs', page=page-1, **args) }}" data-nav>{{ icon('chev', 'volta') }}<span>Anterior</span></a>
+    {% else %}
+    <span class="btn sec off" role="link" aria-disabled="true" aria-label="Primeira página (indisponível)">«</span><span class="btn sec off" role="link" aria-disabled="true">{{ icon('chev', 'volta') }}<span>Anterior</span></span>
+    {% endif %}
+    <span class="pag-info">Página <strong>{{ page }}</strong> de {{ pages }}</span>
+    {% if page < pages %}
+    <a class="btn sec" href="{{ url_for('admin_logs', page=page+1, **args) }}" data-nav><span>Próxima</span>{{ icon('chev') }}</a>
+    <a class="btn sec" href="{{ url_for('admin_logs', page=pages, **args) }}" data-nav aria-label="Última página">»</a>
+    {% else %}
+    <span class="btn sec off" role="link" aria-disabled="true"><span>Próxima</span>{{ icon('chev') }}</span><span class="btn sec off" role="link" aria-disabled="true" aria-label="Última página (indisponível)">»</span>
+    {% endif %}
+  </nav>
+  {% endif %}
+</section>
+{% endblock %}

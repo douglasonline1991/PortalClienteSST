@@ -1,0 +1,128 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% set ativo = 'docs' %}
+{% set partes = (current.split('/')|select|list) if current else [] %}
+{% block title %}{{ partes|last if partes else 'Documentos' }} · Portal de Documentação{% endblock %}
+
+{% block content %}
+{# tipo de ícone por extensão #}
+{% set tipos = {
+  'pdf':'pdf', 'txt':'txt', 'md':'txt', 'log':'txt',
+  'png':'img', 'jpg':'img', 'jpeg':'img', 'gif':'img', 'webp':'img',
+  'zip':'zip', '7z':'zip', 'rar':'zip', 'gz':'zip', 'tar':'zip',
+  'bak':'db', 'bkp':'db', 'db':'db', 'sql':'db', 'mdb':'db',
+  'xls':'sheet', 'xlsx':'sheet', 'csv':'sheet'
+} %}
+
+<div class="barra">
+  {% if parent is not none %}
+  <a class="ib subir" href="{{ url_for('index', p=parent) if parent else url_for('index') }}" data-nav
+     title="Subir um nível" aria-label="Subir um nível">{{ icon('up') }}</a>
+  {% endif %}
+
+  <nav class="trilha" aria-label="Caminho da pasta">
+    <ol>
+      <li><a href="{{ url_for('index') }}" data-nav{% if not partes %} aria-current="page"{% endif %}>{{ icon('home') }}<span class="so-desk">Início</span></a></li>
+      {% set ns = namespace(acc='') %}
+      {% for parte in partes %}
+        {% set ns.acc = ns.acc ~ ('/' if ns.acc else '') ~ parte %}
+        <li>{{ icon('chev', 'sep') }}<a href="{{ url_for('index', p=ns.acc) }}" data-nav{% if loop.last %} aria-current="page"{% endif %}>{{ parte }}</a></li>
+      {% endfor %}
+    </ol>
+  </nav>
+
+  {% if current and zip_url is defined and not (cur is defined and cur.known and not cur.count) %}
+  {% if cur is defined and cur.known and not cur.zip_ok %}
+  <span class="btn off" role="link" aria-disabled="true" title="{{ cur.zip_msg }}" aria-label="Baixar pasta como .zip (indisponível: {{ cur.zip_msg }})">
+    {{ icon('zipdl') }}<span class="rot-btn">Baixar pasta</span><small class="rot-btn btn-tam">{{ cur.size }}</small>
+  </span>
+  {% else %}
+  <a class="btn" href="{{ zip_url(current) }}" data-download="zip"
+     title="Baixar {% if cur is defined and cur.known %}{{ cur.count }} {{ 'arquivo' if cur.count == 1 else 'arquivos' }} ({{ cur.size }}){% else %}todos os arquivos desta pasta{% endif %} em um .zip"
+     >
+    {{ icon('zipdl') }}<span class="rot-btn">Baixar pasta</span>{% if cur is defined and cur.known %}<small class="rot-btn btn-tam">{{ cur.size }}</small>{% endif %}
+  </a>
+  {% endif %}
+  {% endif %}
+</div>
+
+<h1 class="sr-only">{{ partes|last if partes else 'Documentos' }}</h1>
+
+<section class="painel" aria-label="Conteúdo da pasta" data-pasta="{{ current }}"{% if sizes_url is defined %} data-url-tamanhos="{{ sizes_url }}"{% endif %}>
+  <div class="ferramentas">
+    <label class="busca">
+      {{ icon('search') }}
+      <input id="filtro" type="search" placeholder="Filtrar nesta pasta" autocomplete="off" aria-label="Filtrar nesta pasta">
+      <button type="button" id="limpar" class="limpar" hidden aria-label="Limpar filtro">{{ icon('x') }}</button>
+      <kbd title="Atalho de teclado" aria-hidden="true">/</kbd>
+    </label>
+    {% set extra = (' · ' ~ cur.size ~ ' no total') if (cur is defined and cur.known and cur.count) else '' %}
+    <p id="resumo" class="resumo" aria-live="polite" data-extra="{{ extra }}"{% if cur is defined and cur.pending %} data-pend="1"{% endif %}>
+      {{ dirs|length }} {{ 'pasta' if dirs|length == 1 else 'pastas' }} · {{ files|length }} {{ 'arquivo' if files|length == 1 else 'arquivos' }}{{ extra }}
+    </p>
+  </div>
+
+  {% if dirs or files %}
+  <div class="cab" aria-hidden="false">
+    <button type="button" data-ordem="nome" data-dir="asc">Nome</button>
+    <button type="button" data-ordem="tam" class="cab-tam">Tamanho</button>
+    <span class="cab-acoes">Ações</span>
+  </div>
+
+  <ul id="itens" class="itens">
+    {% for d in dirs %}
+    <li class="item pasta" data-tipo="pasta" data-nome="{{ d.name|lower }}" data-bytes="{{ d.bytes or 0 }}" data-rel="{{ d.rel }}"{% if d.pending %} data-pend="1"{% endif %}>
+      <a class="nome" href="{{ url_for('index', p=d.rel) }}" data-nav>
+        {{ icon('folder', 'ico-pasta') }}<span class="rot">{{ d.name }}</span>
+      </a>
+      <span class="tam"{% if d.known %} title="{{ d.count }} {{ 'arquivo' if d.count == 1 else 'arquivos' }} no total"{% endif %}>{% if d.known %}{{ d.size }}{% elif d.pending %}<span class="calc">calculando…</span>{% else %}—{% endif %}</span>
+      <span class="acoes">
+        {% if zip_url is defined and not (d.known and not d.count) %}
+        {% if d.known and not d.zip_ok %}
+        <span class="ib off" role="link" aria-disabled="true" title="{{ d.zip_msg }}"
+              aria-label="Baixar a pasta {{ d.name }} como .zip (indisponível: {{ d.zip_msg }})">{{ icon('zipdl') }}<span class="t">.zip</span></span>
+        {% else %}
+        <a class="ib" href="{{ zip_url(d.rel) }}" data-download="zip"
+           title="Baixar pasta como .zip{% if d.known %} ({{ d.count }} {{ 'arquivo' if d.count == 1 else 'arquivos' }}, {{ d.size }}){% endif %}"
+           aria-label="Baixar a pasta {{ d.name }} como .zip{% if d.known %}, {{ d.size }}{% endif %}">{{ icon('zipdl') }}<span class="t">.zip</span></a>
+        {% endif %}
+        {% endif %}
+      </span>
+    </li>
+    {% endfor %}
+
+    {% for f in files %}
+    {% set ext = (f.name.rsplit('.', 1)[-1]|lower) if '.' in f.name else '' %}
+    {% set tipo = tipos.get(ext, 'file') %}
+    <li class="item arquivo{{ ' previa' if f.viewable }}" data-tipo="arquivo" data-nome="{{ f.name|lower }}" data-tam="{{ f.size }}" data-bytes="{{ f.bytes or 0 }}">
+      {% if f.viewable %}
+      <a class="nome" href="{{ url_for('view', rel=f.rel) }}" target="_blank" rel="noopener">
+        {{ icon(tipo, 't-' ~ tipo) }}<span class="rot">{{ f.name }}</span><span class="sr-only"> (abre em nova aba)</span>
+      </a>
+      {% else %}
+      <a class="nome" href="{{ url_for('download', rel=f.rel) }}" data-download="arquivo">
+        {{ icon(tipo, 't-' ~ tipo) }}<span class="rot">{{ f.name }}</span>
+      </a>
+      {% endif %}
+      <span class="tam">{{ f.size }}</span>
+      <span class="acoes">
+        {% if f.viewable %}
+        <a class="ib" href="{{ url_for('view', rel=f.rel) }}" target="_blank" rel="noopener" title="Visualizar em nova aba"
+           aria-label="Visualizar {{ f.name }}">{{ icon('eye') }}<span class="t">Visualizar</span></a>
+        {% endif %}
+        <a class="ib forte" href="{{ url_for('download', rel=f.rel) }}" data-download="arquivo" title="Baixar"
+           aria-label="Baixar {{ f.name }}">{{ icon('download') }}<span class="t">Baixar</span></a>
+      </span>
+    </li>
+    {% endfor %}
+  </ul>
+
+  <p id="sem-resultado" class="vazio" hidden>
+    Nada encontrado para “<span id="termo"></span>”.
+    <button type="button" id="limpar2" class="link">Limpar filtro</button>
+  </p>
+  {% else %}
+  <p class="vazio">Esta pasta está vazia.{% if parent is not none %} <a href="{{ url_for('index', p=parent) if parent else url_for('index') }}" data-nav>Voltar</a>{% endif %}</p>
+  {% endif %}
+</section>
+{% endblock %}

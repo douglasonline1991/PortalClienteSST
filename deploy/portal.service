@@ -1,0 +1,15 @@
+# Linux: copie para /etc/systemd/system/portal.service
+# Depois: sudo systemctl daemon-reload && sudo systemctl enable --now portal
+[Unit]
+Description=Portal de Documentacao
+After=network.target
+
+[Service]
+User=portal
+WorkingDirectory=/opt/portal
+ExecStart=/opt/portal/venv/bin/python run.py
+Restart=always
+# Mantenha o .env com permissão 600 (chmod 600 .env)
+
+[Install]
+WantedBy=multi-user.target

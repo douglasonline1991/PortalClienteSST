@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon, logo %}
+{% set ocultar_avisos = true %}
+{% block title %}Entrar · Portal de Documentação{% endblock %}
+
+{% block content %}
+<section class="acesso" data-pagina="login">
+  {% if logo_url %}<div class="login-logo">{{ logo(logo_url, logo_dark_url, empresa, "grande") }}</div>{% endif %}
+  <h1>Acesse seus documentos</h1>
+  <p class="sub">Entre com o usuário e a senha fornecidos pela equipe.</p>
+
+  {% for m in get_flashed_messages() %}
+  <p class="aviso" role="alert">{{ icon('alert') }}<span>{{ m }}</span></p>
+  {% endfor %}
+
+  <form method="post" id="form-login" novalidate>
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label for="usuario">Usuário</label>
+    <input id="usuario" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus>
+
+    <label for="senha">Senha</label>
+    <div class="campo-senha">
+      <input id="senha" name="password" type="password" autocomplete="current-password" required>
+      <button type="button" id="ver-senha" class="ib" aria-label="Mostrar senha" aria-pressed="false" title="Mostrar senha">{{ icon('eye') }}</button>
+    </div>
+    <p id="aviso-caps" class="dica" hidden>{{ icon('alert') }}<span>Caps Lock está ligado.</span></p>
+
+    <button class="btn grande" id="btn-entrar">Entrar</button>
+  </form>
+</section>
+{% endblock %}

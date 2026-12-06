@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% from "_icons.html" import icon %}
+{% set ativo = 'uploads' %}
+{% block title %}Envios · Portal de Documentação{% endblock %}
+
+{% block content %}
+<div class="logs-topo">
+  <div>
+    <h1>Envios individuais</h1>
+    <p class="sub">Pasta exclusiva de <strong>{{ current_user.username }}</strong> · apenas arquivos <span class="mono">.pdf</span> e <span class="mono">.zip</span> (máx. {{ max_mb }} MB).</p>
+  </div>
+</div>
+
+<section class="painel envio-caixa" aria-label="Enviar novo arquivo">
+  <form id="form-upload" class="envio-form" method="post" action="{{ url_for('uploads_send') }}" enctype="multipart/form-data">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label class="envio-campo" for="arquivo-upload">
+      <span class="envio-rot">Selecionar arquivo (.pdf ou .zip)</span>
+      <input id="arquivo-upload" type="file" name="file" accept=".pdf,.zip,application/pdf,application/zip" required>
+    </label>
+    <button class="btn" id="btn-enviar">{{ icon('upload') }}<span>Enviar arquivo</span></button>
+  </form>
+</section>
+
+<section class="painel" aria-label="Seus arquivos enviados">
+  <div class="ferramentas">
+    <p class="resumo">
+      {{ files|length }} {{ 'arquivo enviado' if files|length == 1 else 'arquivos enviados' }}
+    </p>
+  </div>
+
+  {% if files %}
+  <ul class="itens">
+    {% for f in files %}
+    {% set tipo = 'pdf' if f.viewable else 'zip' %}
+    <li class="item arquivo{{ ' previa' if f.viewable }}">
+      {% if f.viewable %}
+      <a class="nome" href="{{ url_for('uploads_view', filename=f.name) }}" target="_blank" rel="noopener">
+        {{ icon(tipo, 't-' ~ tipo) }}<span class="rot">{{ f.name }}</span><span class="sr-only"> (abre em nova aba)</span>
+      </a>
+      {% else %}
+      <a class="nome" href="{{ url_for('uploads_download', filename=f.name) }}" data-download="arquivo">
+        {{ icon(tipo, 't-' ~ tipo) }}<span class="rot">{{ f.name }}</span>
+      </a>
+      {% endif %}
+      <span class="tam" title="Enviado em {{ f.mtime }}">{{ f.size }}</span>
+      <span class="acoes">
+        {% if f.viewable %}
+        <a class="ib" href="{{ url_for('uploads_view', filename=f.name) }}" target="_blank" rel="noopener"
+           title="Visualizar no navegador" aria-label="Visualizar {{ f.name }}">{{ icon('eye') }}<span class="t">Ver</span></a>
+        {% endif %}
+        <a class="ib" href="{{ url_for('uploads_download', filename=f.name) }}" data-download="arquivo"
+           title="Baixar arquivo" aria-label="Baixar {{ f.name }}">{{ icon('download') }}<span class="t">Baixar</span></a>
+      </span>
+    </li>
+    {% endfor %}
+  </ul>
+  {% else %}
+  <p class="vazio">Você ainda não enviou nenhum arquivo.</p>
+  {% endif %}
+</section>
+{% endblock %}

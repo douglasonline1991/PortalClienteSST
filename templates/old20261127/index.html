@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block content %}
+<div class="card">
+  <div class="topo">
+    <h3>/{{ current }}</h3>
+    {% if files or dirs %}
+    <a class="btn alt" href="{{ url_for('download_zip', p=current) if current else url_for('download_zip') }}">⬇ Baixar esta pasta (.zip)</a>
+    {% endif %}
+  </div>
+  <input id="filtro" class="search" type="search" placeholder="Filtrar nesta pasta…" autocomplete="off">
+  <div class="tbl"><table id="lista">
+    <thead><tr><th>Nome</th><th>Tamanho</th><th>Ações</th></tr></thead>
+    <tbody>
+    {% if parent is not none %}
+    <tr class="fixo"><td colspan="3"><a href="{{ url_for('index', p=parent) if parent else url_for('index') }}">⬆ Voltar</a></td></tr>
+    {% endif %}
+    {% for d in dirs %}
+    <tr>
+      <td data-nome="{{ d.name|lower }}">📂 <a href="{{ url_for('index', p=d.rel) }}">{{ d.name }}</a></td>
+      <td>—</td>
+      <td class="acoes"><a href="{{ url_for('download_zip', p=d.rel) }}">Baixar .zip</a></td>
+    </tr>
+    {% endfor %}
+    {% for f in files %}
+    <tr>
+      <td data-nome="{{ f.name|lower }}">📄 {{ f.name }}</td>
+      <td>{{ f.size }}</td>
+      <td class="acoes">
+        {% if f.viewable %}<a href="{{ url_for('view', rel=f.rel) }}" target="_blank" rel="noopener">Visualizar</a> · {% endif %}
+        <a href="{{ url_for('download', rel=f.rel) }}">Baixar</a>
+      </td>
+    </tr>
+    {% endfor %}
+    {% if not dirs and not files %}<tr class="fixo"><td colspan="3">Pasta vazia.</td></tr>{% endif %}
+    </tbody>
+  </table></div>
+</div>
+<script>
+  // Filtro local (somente no navegador, não envia nada ao servidor)
+  const campo = document.getElementById('filtro');
+  campo.addEventListener('input', () => {
+    const q = campo.value.trim().toLowerCase();
+    document.querySelectorAll('#lista tbody tr:not(.fixo)').forEach(tr => {
+      const nome = tr.querySelector('[data-nome]').dataset.nome;
+      tr.style.display = nome.includes(q) ? '' : 'none';
+    });
+  });
+</script>
+{% endblock %}

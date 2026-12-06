@@ -1,0 +1,10 @@
+# Domínio público: Caddy obtém/renova Let's Encrypt automaticamente.
+docs.suaempresa.com {
+    reverse_proxy 127.0.0.1:8000
+}
+
+# Rede interna (sem domínio público): comente o bloco acima e use este.
+# :443 {
+#     tls internal
+#     reverse_proxy 127.0.0.1:8000
+# }
